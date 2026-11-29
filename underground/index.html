@@ -20,6 +20,9 @@
   label{display:block;line-height:1.9;cursor:pointer} label i{display:inline-block;width:12px;height:12px;border-radius:2px;margin:0 6px 0 4px;vertical-align:-1px}
   table{border-collapse:collapse;width:100%} td,th{padding:3px 4px;border-bottom:1px solid #E3E8E8;text-align:left;vertical-align:top} th{font-size:12px;color:#5A6B6D}
   td.id{font-weight:700;white-space:nowrap} .ap{color:#A0672A} .ok{color:#2A7A4A;font-weight:700} .bad{color:#B3362B;font-weight:700}
+  select{width:100%;margin:0 0 6px;padding:5px 6px;border:1px solid #9DB3B5;border-radius:6px;background:#fff;color:var(--ink);font:inherit}
+  #rtOut{margin-top:8px;line-height:1.55} #rtOut ol{margin:6px 0 0;padding-left:20px} #rtOut li{margin-bottom:3px} #rtOut b.big{font-size:15px;color:#B0166B}
+  .hint{color:#5A6B6D;font-size:12px} .tag{display:inline-block;padding:0 5px;border-radius:4px;background:#B0166B;color:#fff;font-size:11px;font-weight:700;margin-right:4px}
   #note{position:absolute;left:300px;bottom:12px;font-size:11px;color:#5A6B6D;max-width:calc(100% - 330px)}
 </style>
 <script type="importmap">{ "imports": { "three": "./lib/three.module.js" } }</script>
@@ -28,6 +31,11 @@
 <div id="title"><h1>臺北車站地下連通</h1><p>西起北門站、東到京站與臺北轉運站、北到中山站與雙連站（示意）</p></div>
 <div class="panel" id="left">
   <h2>樓層（可複選）</h2><div class="btns" id="floors"></div>
+  <h2>最短通路</h2>
+  <select id="rtA"></select><select id="rtB"></select>
+  <label><input type="checkbox" id="rtG"> 允許走地面（直線估算）</label>
+  <div class="btns"><button id="rtSwap">起終點對調</button><button id="rtClear">清除</button></div>
+  <div id="rtOut"><span class="hint">選起點與終點，或直接點圖上的出口編號、區域名稱（第一下起點、第二下終點）。</span></div>
   <h2>顯示區域</h2><div class="btns"><button id="gall">全選</button><button id="gnone">全不選</button></div><div id="groups"></div>
   <h2>標示</h2>
   <label><input type="checkbox" id="showE" checked> 出口</label><label><input type="checkbox" id="showS" checked> 樓梯／電扶梯</label>
@@ -40,6 +48,7 @@
 <script type="module">
 import * as THREE from "three";
 import { OrbitControls } from "./lib/OrbitControls.js";
+import { POINTS, pointByKey, route, unlinked } from "./route.js";
 import { SCALE, ORIGIN, LEVELS, LEVEL_NAME, GROUPS, ZONES, EXITS, STAIRS, STEPS, ROADS, STATION, TRACKS, zonesAt, dzAt, check } from "./data.js";
 
 const X = x => (x - ORIGIN[0]) * SCALE, Zc = y => (y - ORIGIN[1]) * SCALE;
@@ -72,7 +81,7 @@ for (const z of ZONES) {
   else { for (let i = 0; i < z.path.length - 1; i++) { const [a, b] = z.path[i], [c, d] = z.path[i + 1]; const len = Math.hypot(c - a, d - b) * SCALE + z.w * SCALE * .5;
       const m = slab(len, z.w * SCALE, col, op); m.position.set(X((a + c) / 2), y, Zc((b + d) / 2)); m.rotation.y = -Math.atan2(d - b, c - a); reg(m, "zone", z.group, [z.level]); }
     const k = Math.floor(z.path.length / 2) - 1; cx = X(z.path[k][0]); cz = Zc(z.path[k][1]); }
-  if (!z.id.includes("-A1") && !/^Y-T|BM-B1a|T-B1w/.test(z.id)) { const s = label(z.name, 15, "#1F3A3D"); s.position.set(cx, y + 16, cz); reg(s, "zlabel", z.group, [z.level]); }
+  if (!z.id.includes("-A1") && !/^Y-T|BM-B1a|T-B1w/.test(z.id)) { const s = label(z.name, 15, "#1F3A3D"); s.userData.pick = "Z:" + z.id; s.position.set(cx, y + 16, cz); reg(s, "zlabel", z.group, [z.level]); }
 }
 // 軌道：兩條並行的細長方塊，依每個點的深度連起來
 for (const tr of TRACKS) for (let i = 0; i < tr.pts.length - 1; i++) { const [a, b, da] = tr.pts[i], [c, d, db] = tr.pts[i + 1];
@@ -94,7 +103,7 @@ for (const e of EXITS) {
   if (e.ramps) { for (const [fx, fy, gx, gy] of e.ramps) ramp(gx, gy, .5, fx, fy, base + .5, 0xF2C200, 4, "exit", e.group, LV); [, , tx, ty] = e.ramps[0]; }
   else { const h = -base; const p = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, h, 8), new THREE.MeshStandardMaterial({ color: 0xF2C200 })); p.position.set(X(e.x), base + h / 2, Zc(e.y)); reg(p, "exit", e.group, LV); }
   for (const [gx, gy] of e.ramps ? e.ramps.map(r => [r[2], r[3]]) : [[tx, ty]]) { const g = new THREE.Mesh(new THREE.BoxGeometry(7, 3, 7), new THREE.MeshStandardMaterial({ color: 0xF2C200 })); g.position.set(X(gx), 1.5, Zc(gy)); reg(g, "exit", e.group, LV); }   // 地面的出入口
-  const s = label(e.id, 12, e.approx || e.dirApprox ? "#A0672A" : "#1A1A1A", "rgba(255,220,60,.95)"); s.position.set(X(tx), 10, Zc(ty)); reg(s, "exit", e.group, LV);
+  const s = label(e.id, 12, e.approx || e.dirApprox ? "#A0672A" : "#1A1A1A", "rgba(255,220,60,.95)"); s.userData.pick = "E:" + e.id; s.position.set(X(tx), 10, Zc(ty)); reg(s, "exit", e.group, LV);
 }
 // 樓梯／電扶梯：青色斜梯，逐層從上層落點斜到下層落點；電梯是直的
 for (const st of STAIRS) {
@@ -158,6 +167,42 @@ const VIEWS = { "樓梯近看": [[300, 230, 620], [300, -60, 110]], "K／Z 高�
 window.setView = n => { const [p, t] = VIEWS[n]; cam.position.set(...p); ctl.target.set(...t); ctl.update(); };
 window.setFloor = f => { state.floors = new Set(f === "ALL" ? LEVELS : [].concat(f)); apply(); }; window.setGroups = a => { state.groups = new Set(a); sync(); };
 for (const k in VIEWS) { const b = document.createElement("button"); b.textContent = k; b.onclick = () => setView(k); $("views").appendChild(b); }
+// ── 最短通路
+const routeG = new THREE.Group(); scene.add(routeG); const RT = { a: "", b: "" };
+const RMAT = new THREE.MeshBasicMaterial({ color: 0xD4147F, depthTest: false, transparent: true }), RMAT2 = new THREE.MeshBasicMaterial({ color: 0x5E0A3A, depthTest: false, transparent: true });
+for (const [id, ph] of [["rtA", "— 起點 —"], ["rtB", "— 終點 —"]]) { let h = `<option value="">${ph}</option>`;
+  for (const [t, nm] of [["platform", "月台"], ["zone", "區域中心"], ["exit", "出口"]]) h += `<optgroup label="${nm}">` + POINTS.filter(p => p.type === t).map(p => `<option value="${p.key}">${p.type === "exit" ? p.name : `${p.level}　${p.name}`}</option>`).join("") + `</optgroup>`;
+  $(id).innerHTML = h; $(id).onchange = () => { RT[id === "rtA" ? "a" : "b"] = $(id).value; runRoute(); }; }
+$("rtG").onchange = () => runRoute(); $("rtSwap").onclick = () => { [RT.a, RT.b] = [RT.b, RT.a]; runRoute(); }; $("rtClear").onclick = () => { RT.a = RT.b = ""; runRoute(); };
+const wpos = q => new THREE.Vector3(X(q.x), (q.level === "G" ? 0 : yOf(q.level) + SLAB + q.dz * VS) + 3, Zc(q.y));
+function runRoute() {
+  $("rtA").value = RT.a; $("rtB").value = RT.b; while (routeG.children.length) { const c = routeG.children.pop(); c.geometry && c.geometry.dispose(); }
+  if (!RT.a || !RT.b) { $("rtOut").innerHTML = `<span class="hint">${RT.a ? "起點：" + pointByKey[RT.a].name + "。再選終點。" : "選起點與終點，或直接點圖上的出口編號、區域名稱（第一下起點、第二下終點）。"}</span>`; return; }
+  const r = route(RT.a, RT.b, { ground: $("rtG").checked }); window.ROUTE = r;
+  if (!r.ok) { $("rtOut").innerHTML = `<span class="bad">${r.why}</span>`; return; }
+  const all = r.legs.flatMap(l => l.pts.map(wpos));
+  for (const l of r.legs) { const P = l.pts.map(wpos), mat = l.kind === "walk" || l.kind === "ground" ? RMAT : RMAT2;
+    for (let i = 0; i < P.length - 1; i++) { const len = P[i].distanceTo(P[i + 1]); if (len < .01) continue; const m = new THREE.Mesh(new THREE.BoxGeometry(3, 3, len), mat); m.position.copy(P[i].clone().add(P[i + 1]).multiplyScalar(.5)); m.lookAt(P[i + 1]); m.renderOrder = 30; routeG.add(m); }
+    for (const q of P) { const d = new THREE.Mesh(new THREE.SphereGeometry(2.2, 10, 8), mat); d.position.copy(q); d.renderOrder = 30; routeG.add(d); } }
+  for (const [q, t] of [[all[0], "起"], [all[all.length - 1], "終"]]) { const sp = label(t, 16, "#fff", "rgba(176,22,107,.97)"); sp.position.copy(q); sp.position.y += 14; sp.renderOrder = 31; routeG.add(sp); }
+  const LN = l => LEVEL_NAME[l], f = m => m < 10 ? m.toFixed(0) : Math.round(m / 5) * 5;
+  const txt = l => { const a = l.pts[0], b = l.pts[l.pts.length - 1];
+    if (l.kind === "walk") return `步行約 ${f(l.m)} m（${LN(l.level)}）：${l.zones.map(z => z.name).join(" → ")}`;
+    if (l.kind === "exit") return a.level === "G" ? `<span class="tag">${l.via}</span>從地面出口下到 ${LN(b.level)}` : `<span class="tag">${l.via}</span>上到地面出口`;
+    if (l.kind === "ground") return `走地面約 ${f(l.m)} m，到出口 ${b.exit.id}（直線估算）`;
+    if (l.kind === "step") return `<span class="tag">${l.via}</span>同層高差梯，${b.dz < a.dz ? "往下" : "往上"} ${Math.abs(b.dz - a.dz)} m`;
+    return `<span class="tag">${l.via}</span>${l.kind === "elev" ? "電梯" : "樓梯／電扶梯"}，${LN(a.level)} ${LEVELS.indexOf(b.level) > LEVELS.indexOf(a.level) ? "下到" : "上到"} ${LN(b.level)}`; };
+  $("rtOut").innerHTML = `<b class="big">約 ${f(r.m)} m、${Math.max(1, Math.round(r.minutes))} 分鐘</b><br><span class="hint">平面 ${f(r.walkM)} m、樓梯 ${f(r.stairM)} m；經過 ${r.levels.map(LN).join("、")}</span><ol>` + r.legs.filter(l => l.kind !== "walk" || l.m >= 3).map(l => `<li>${txt(l)}</li>`).join("") + `</ol>`;
+  state.floors = new Set(r.levels); apply();   // 只顯示通路經過的樓層
+}
+window.setRoute = (a, b, g = false) => { RT.a = a; RT.b = b; $("rtG").checked = g; runRoute(); return window.ROUTE; }; window.UNLINKED = unlinked;
+// 點圖上的出口編號或區域名稱：第一下起點、第二下終點
+{ const ray = new THREE.Raycaster(), el = renderer.domElement; let dn = null;
+  el.addEventListener("pointerdown", e => dn = [e.clientX, e.clientY]);
+  el.addEventListener("pointerup", e => { if (!dn || Math.hypot(e.clientX - dn[0], e.clientY - dn[1]) > 5) return;
+    ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1), cam);
+    const hit = ray.intersectObjects(objs.filter(o => o.o.visible && o.o.userData.pick && pointByKey[o.o.userData.pick]).map(o => o.o))[0]; if (!hit) return;
+    const k = hit.object.userData.pick; if (!RT.a || RT.b) { RT.a = k; RT.b = ""; } else if (k !== RT.a) RT.b = k; runRoute(); }); }
 setView("總覽"); apply();
 addEventListener("resize", () => { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 (function loop() { ctl.update(); renderer.render(scene, cam); requestAnimationFrame(loop); })();
