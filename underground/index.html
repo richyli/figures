@@ -7,44 +7,97 @@
 <!-- 臺北車站地下連通 3D（示意）：北門站→京站、往北到中山站與雙連站。資料與來源見 data.js。
      可切換樓層、勾選區域；出口與樓梯用自訂的全區唯一編號，右側列表與 data.js 的 check() 逐層比對。 -->
 <style>
-  :root { --ink:#1F3A3D; }
-  html,body{margin:0;height:100%;background:#EEF1EE;overflow:hidden;font-family:"Segoe UI","Microsoft JhengHei",sans-serif;color:var(--ink)}
-  #title{position:absolute;left:300px;top:14px;pointer-events:none}
-  #title h1{margin:0;font-size:26px;letter-spacing:.05em} #title p{margin:4px 0 0;font-size:13px;opacity:.75}
-  .panel{position:absolute;top:12px;bottom:12px;width:270px;background:rgba(255,255,255,.93);border-radius:10px;padding:12px 14px;box-sizing:border-box;overflow:auto;font-size:13px}
-  #left{left:12px} #right{right:12px;width:330px}
-  h2{font-size:14px;margin:12px 0 6px} h2:first-child{margin-top:0}
+  :root{--ink:#16292C;--sub:#5B6B6E;--line:rgba(22,41,44,.10);--accent:#2A6369;--accent2:#E4EFEF;--route:#E0670A;--glass:rgba(255,255,255,.80);
+    --font:"Segoe UI Variable Text","Segoe UI","Microsoft JhengHei UI","Microsoft JhengHei",system-ui,sans-serif}
+  html,body{margin:0;height:100%;overflow:hidden;font-family:var(--font);color:var(--ink);-webkit-font-smoothing:antialiased;
+    background:radial-gradient(1200px 800px at 65% 35%,#FBFBF8 0%,#EEF1EE 55%,#DCE3E1 100%)}
+  canvas{display:block}
+  .panel{position:absolute;background:var(--glass);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);
+    border:1px solid rgba(255,255,255,.7);border-radius:18px;box-shadow:0 18px 48px rgba(22,41,44,.14),0 2px 6px rgba(22,41,44,.06);box-sizing:border-box}
+  #left{left:20px;top:20px;bottom:20px;width:320px;padding:22px 20px;overflow:auto;font-size:13px}
+  #left .route{position:sticky;top:-22px;z-index:2}
+  details.sec>summary{font-size:13px;font-weight:700;letter-spacing:.06em;margin-bottom:8px}
+  #left::-webkit-scrollbar{width:6px} #left::-webkit-scrollbar-thumb{background:rgba(22,41,44,.15);border-radius:3px}
+  .brand{display:flex;gap:12px;align-items:center;margin-bottom:18px}
+  .brand .mk{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#2A6369,#1C4549);display:grid;place-items:center;color:#fff;font-weight:700;font-size:15px;letter-spacing:.02em;box-shadow:0 6px 14px rgba(42,99,105,.35)}
+  .brand h1{margin:0;font-size:18px;font-weight:700;letter-spacing:.04em} .brand p{margin:2px 0 0;font-size:11.5px;color:var(--sub);letter-spacing:.04em}
+  .sec{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+  h2{margin:0 0 10px;font-size:13px;font-weight:700;letter-spacing:.06em;color:var(--ink);display:flex;justify-content:space-between;align-items:center}
+  h2 small{font-weight:500;letter-spacing:.02em;text-transform:none;font-size:11px}
   .btns{display:flex;flex-wrap:wrap;gap:6px}
-  button{border:1px solid #9DB3B5;background:#fff;color:var(--ink);padding:5px 10px;border-radius:6px;cursor:pointer;font-size:13px}
-  button.on{background:#2A6369;color:#fff;border-color:#2A6369}
-  label{display:block;line-height:1.9;cursor:pointer} label i{display:inline-block;width:12px;height:12px;border-radius:2px;margin:0 6px 0 4px;vertical-align:-1px}
-  table{border-collapse:collapse;width:100%} td,th{padding:3px 4px;border-bottom:1px solid #E3E8E8;text-align:left;vertical-align:top} th{font-size:12px;color:#5A6B6D}
+  button{font:inherit;font-size:12.5px;border:1px solid var(--line);background:rgba(255,255,255,.9);color:var(--ink);padding:6px 11px;border-radius:999px;cursor:pointer;transition:all .15s}
+  button:hover{border-color:var(--accent);color:var(--accent)} button.on{background:var(--accent);color:#fff;border-color:var(--accent);box-shadow:0 3px 10px rgba(42,99,105,.3)}
+  .ghost{background:transparent;border-color:transparent;color:var(--sub);padding:6px 10px;min-height:32px} .ghost:hover{background:var(--accent2)}
+  /* 尋路卡 */
+  .route{background:#fff;border-radius:14px;padding:14px;box-shadow:inset 0 0 0 1px var(--line)}
+  .od{position:relative;padding-left:22px}
+  .od::before{content:"";position:absolute;left:7px;top:17px;bottom:17px;border-left:2px dotted #B9C5C6}
+  .od .dot{position:absolute;left:2px;width:12px;height:12px;border-radius:50%;box-sizing:border-box}
+  .od .d1{top:12px;border:3px solid var(--route);background:#fff} .od .d2{bottom:14px;background:var(--route)}
+  select{width:100%;margin:0 0 8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#F7F9F8;color:var(--ink);font:inherit;font-size:13px;appearance:none;
+    background-image:linear-gradient(45deg,transparent 50%,#7A8A8C 50%),linear-gradient(135deg,#7A8A8C 50%,transparent 50%);background-position:calc(100% - 16px) 52%,calc(100% - 11px) 52%;background-size:5px 5px;background-repeat:no-repeat}
+  select:focus{outline:2px solid rgba(42,99,105,.35);border-color:var(--accent)}
+  .row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:2px}
+  #rtOut{margin-top:12px;line-height:1.55;font-size:12.5px}
+  #rtOut .kpi{display:flex;gap:16px;white-space:nowrap;align-items:baseline;padding:10px 0 8px;border-top:1px solid var(--line)}
+  #rtOut .kpi b{font-size:28px;font-weight:700;color:var(--route);letter-spacing:-.01em} #rtOut .kpi span{font-size:12px;color:var(--sub);margin-left:3px}
+  #rtOut ol{list-style:none;margin:6px 0 0;padding:0;position:relative}
+  #rtOut li{position:relative;padding:3px 0 7px 20px} #rtOut li::before{content:"";position:absolute;left:4px;top:10px;width:7px;height:7px;border-radius:50%;background:#CFD8D9}
+  #rtOut li::after{content:"";position:absolute;left:7px;top:19px;bottom:-4px;border-left:1px solid #DCE3E3} #rtOut li:last-child::after{display:none}
+  #rtOut li.v::before{background:var(--route)}
+  .hint{color:var(--sub);font-size:12px} .tag{display:inline-block;min-width:34px;text-align:center;padding:0 6px;border-radius:5px;background:#FDEBDC;color:var(--route);font-size:11px;font-weight:700;margin-right:5px;letter-spacing:.02em}
+  /* 圖層 */
+  #groups{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px}
+  #groups label{display:flex;align-items:center;gap:7px;padding:4px 6px;border-radius:8px;cursor:pointer;font-size:12px;line-height:1.3}
+  #groups label:hover{background:var(--accent2)} #groups input{display:none}
+  #groups label i{flex:none;width:10px;height:10px;border-radius:3px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+  #groups label:has(input:not(:checked)){opacity:.38} #groups label:has(input:not(:checked)) i{background:#C8CFD0!important}
+  .sw{display:flex;justify-content:space-between;align-items:center;padding:5px 0;cursor:pointer;font-size:12.5px}
+  .sw input{appearance:none;width:30px;height:17px;border-radius:9px;background:#CBD3D4;position:relative;cursor:pointer;transition:.15s;margin:0}
+  .sw input::after{content:"";position:absolute;left:2px;top:2px;width:13px;height:13px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:.15s}
+  .sw input:checked{background:var(--accent)} .sw input:checked::after{left:15px}
+  details{font-size:11.5px;color:var(--sub);line-height:1.6} summary{cursor:pointer;font-weight:600;color:var(--ink);list-style:none} summary::before{content:"＋ ";color:var(--accent)} details[open] summary::before{content:"－ "}
+  /* 樓層軸（右側，像電梯按鈕） */
+  #floorRail{position:absolute;right:24px;top:50%;transform:translateY(-50%);padding:10px;display:flex;flex-direction:column;gap:6px;align-items:center}
+  #floorRail .cap{font-size:10px;letter-spacing:.14em;color:var(--sub);font-weight:700;margin-bottom:2px}
+  #floors{display:flex;flex-direction:column;gap:6px}
+  #floors button{width:52px;height:38px;padding:0;border-radius:11px;font-weight:700;font-size:13px;letter-spacing:.02em}
+  #floors button{background:#fff;color:var(--accent);border-color:rgba(42,99,105,.25)} #floors button.on{background:var(--accent);color:#fff}
+  #floors button[data-f="ALL"]{height:28px;font-size:11px;font-weight:600;margin-bottom:6px;position:relative} #floors button[data-f="ALL"]::after{content:"";position:absolute;left:8px;right:8px;bottom:-7px;border-bottom:1px solid var(--line)}
+  /* 圖例 */
+  #legend{display:flex;gap:6px 14px;flex-wrap:wrap;margin-top:10px;font-size:11.5px;color:var(--sub)}
+  #legend span{display:inline-flex;align-items:center;gap:6px} #legend i{display:inline-block;width:18px;height:6px;border-radius:3px}
+  #tgl{display:none;position:absolute;right:24px;top:20px;z-index:5;background:var(--glass);backdrop-filter:blur(14px);box-shadow:0 8px 24px rgba(22,41,44,.12)}
+  #right{right:96px;top:20px;bottom:20px;width:340px;padding:18px;overflow:auto;font-size:12.5px}
+  table{border-collapse:collapse;width:100%} td,th{padding:4px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top} th{font-size:11px;color:var(--sub);font-weight:600}
   td.id{font-weight:700;white-space:nowrap} .ap{color:#A0672A} .ok{color:#2A7A4A;font-weight:700} .bad{color:#B3362B;font-weight:700}
-  select{width:100%;margin:0 0 6px;padding:5px 6px;border:1px solid #9DB3B5;border-radius:6px;background:#fff;color:var(--ink);font:inherit}
-  #rtOut{margin-top:8px;line-height:1.55} #rtOut ol{margin:6px 0 0;padding-left:20px} #rtOut li{margin-bottom:3px} #rtOut b.big{font-size:15px;color:#B0166B}
-  .hint{color:#5A6B6D;font-size:12px} .tag{display:inline-block;padding:0 5px;border-radius:4px;background:#B0166B;color:#fff;font-size:11px;font-weight:700;margin-right:4px}
-  #note{position:absolute;left:300px;bottom:12px;font-size:11px;color:#5A6B6D;max-width:calc(100% - 330px)}
+  @media (max-width:760px){#left{left:8px;right:8px;width:auto;top:auto;bottom:8px;max-height:40vh;padding:14px}#left .brand{display:none}#left .route{top:-14px}details.sub{display:none}#left.more details.sub{display:block}
+    #floorRail{left:8px;right:8px;top:8px;transform:none;flex-direction:row;padding:6px;justify-content:center}#floorRail .cap{display:none}#floors{flex-direction:row}#floors button{width:44px;height:32px}#floors button[data-f="ALL"]{height:32px;margin:0 6px 0 0}#floors button[data-f="ALL"]::after{display:none}#more{display:block!important}}
 </style>
 <script type="importmap">{ "imports": { "three": "./lib/three.module.js" } }</script>
 </head>
 <body>
-<div id="title"><h1>臺北車站地下連通</h1><p>西起北門站、東到京站與臺北轉運站、北到中山站與雙連站（示意）</p></div>
 <div class="panel" id="left">
-  <h2>樓層（可複選）</h2><div class="btns" id="floors"></div>
-  <h2>最短通路</h2>
-  <select id="rtA"></select><select id="rtB"></select>
-  <label><input type="checkbox" id="rtG"> 允許走地面（直線估算）</label>
-  <div class="btns"><button id="rtSwap">起終點對調</button><button id="rtClear">清除</button></div>
-  <div id="rtOut"><span class="hint">選起點與終點，或直接點圖上的出口編號、區域名稱（第一下起點、第二下終點）。</span></div>
-  <h2>顯示區域</h2><div class="btns"><button id="gall">全選</button><button id="gnone">全不選</button></div><div id="groups"></div>
-  <h2>標示</h2>
-  <label><input type="checkbox" id="showE" checked> 出口</label><label><input type="checkbox" id="showS" checked> 樓梯／電扶梯</label>
-  <label><input type="checkbox" id="showZ" checked> 區域名稱</label><label><input type="checkbox" id="showG" checked> 地面道路</label>
-  <h2>視角</h2><div class="btns" id="views"></div>
+  <div class="brand"><div class="mk">TPE</div><div><h1>臺北車站地下導覽</h1><p>北門站 — 京站 — 中山站・雙連站</p></div></div>
+  <div class="route">
+    <h2>路線規劃 <small class="hint">也可點圖上的編號</small></h2>
+    <div class="od"><span class="dot d1"></span><span class="dot d2"></span><select id="rtA"></select><select id="rtB"></select></div>
+    <div class="row"><label class="sw" style="flex:1;margin-right:8px">允許走地面<input type="checkbox" id="rtG"></label><button class="ghost" id="rtSwap" title="起終點對調">⇅ 對調</button><button class="ghost" id="rtClear">清除</button></div>
+    <button class="ghost" id="more" style="display:none;margin-top:4px" onclick="document.getElementById('left').classList.toggle('more')">更多設定</button>
+    <div id="rtOut"><span class="hint">選起點與終點，或直接點圖上的出口編號、區域名稱。</span></div>
+  </div>
+  <details class="sec sub" open><summary>視角</summary><div class="btns" id="views"></div></details>
+  <details class="sec sub" open><summary>設施與路網</summary><div class="btns" style="margin:-4px 0 6px"><button class="ghost" id="gall">全選</button><button class="ghost" id="gnone">清空</button></div><div id="groups"></div></details>
+  <details class="sec sub" open><summary>標示與圖例</summary>
+    <label class="sw">出口<input type="checkbox" id="showE" checked></label><label class="sw">樓梯・電扶梯・電梯<input type="checkbox" id="showS" checked></label>
+    <label class="sw">區域名稱<input type="checkbox" id="showZ" checked></label><label class="sw">地面道路<input type="checkbox" id="showG" checked></label>
+    <div id="legend"><span><i style="background:#F2C94C"></i>出口</span><span><i style="background:#2C8C9E"></i>樓梯・電扶梯</span><span><i style="background:#8A99A0"></i>電梯</span><span><i style="background:#8E6CC9"></i>同層高差</span><span><i style="background:var(--route)"></i>規劃路線</span><span style="color:#A0672A">棕色字＝估計</span></div></details>
+  <div class="sec"><details id="note"><summary>關於本模型</summary>示意模型：平面依臺北市觀光傳播局地下街詳細地圖，樓層依捷運各站剖面圖與臺北車站立體導覽圖；深度 ×4 垂直誇張。樓梯、電扶梯是斜的（一層水平約 12 m）；K 區比臺鐵 B1 低半層、Z 區再低四分之一層；Y 區深度同 B2。棕色字＝位置或上行方向為估計；中山站、雙連站位置為外推。距離與時間為估計值。</details></div>
 </div>
+<div class="panel" id="floorRail"><div class="cap">FLOOR</div><div id="floors"></div></div>
+<div class="panel" id="legendOld" style="display:none"><span><i style="background:#F2C94C"></i>出口</span><span><i style="background:#2C8C9E"></i>樓梯・電扶梯</span><span><i style="background:#8A99A0"></i>電梯</span><span><i style="background:#8E6CC9"></i>同層高差</span><span><i style="background:var(--route)"></i>規劃路線</span><span style="color:#A0672A">棕色字＝估計</span></div>
 <div class="panel" id="right" style="display:none"><div id="list"></div></div>
-<button id="tgl" style="position:absolute;right:12px;top:12px;z-index:5">顯示清單</button>
-<div id="note">示意模型：平面依臺北市觀光傳播局地下街詳細地圖，樓層依捷運各站剖面圖；深度 ×4 垂直誇張。樓梯、電扶梯是斜的（一層水平約 12 m），灰色直柱是電梯；紫色短梯是同層高差（K 區比臺鐵 B1 低半層，Z 區再低四分之一層）。Y 區深度同 B2。橘色字＝位置或上行方向為估計。中山站、雙連站位置為外推。</div>
+<button id="tgl">比對清單</button>
 <script type="module">
 import * as THREE from "three";
 import { OrbitControls } from "./lib/OrbitControls.js";
@@ -54,35 +107,38 @@ import { SCALE, ORIGIN, LEVELS, LEVEL_NAME, GROUPS, ZONES, EXITS, STAIRS, STEPS,
 const X = x => (x - ORIGIN[0]) * SCALE, Zc = y => (y - ORIGIN[1]) * SCALE;
 const VS = 4, DEPTH = { G: 0, B1: -7, B2: -14, B3: -21, B4: -28 }, yOf = l => DEPTH[l] * VS, SLAB = 10;
 const GCOL = Object.fromEntries(GROUPS.map(g => [g[0], g[2]])), GNAME = Object.fromEntries(GROUPS.map(g => [g[0], g[1]]));
-const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setSize(innerWidth, innerHeight); renderer.setClearColor(0xEEF1EE); document.body.prepend(renderer.domElement);
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
+renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setSize(innerWidth, innerHeight); renderer.setClearColor(0x000000, 0); document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 1, 12000), ctl = new OrbitControls(cam, renderer.domElement);
-ctl.enableDamping = true; scene.add(new THREE.HemisphereLight(0xffffff, 0x9aa5a0, 1.2)); const sun = new THREE.DirectionalLight(0xffffff, 1.3); sun.position.set(-400, 900, -300); scene.add(sun);
+ctl.enableDamping = true; scene.add(new THREE.HemisphereLight(0xFFFFFF, 0xC9D2CF, 1.7)); const sun = new THREE.DirectionalLight(0xFFF6EA, 1.9); sun.position.set(-500, 1000, -200); scene.add(sun); const fill = new THREE.DirectionalLight(0xDDEBFF, .55); fill.position.set(600, 300, 700); scene.add(fill);
 const objs = [];   // {o, kind, group, levels}
 let TAG = null;   // 目前在建哪一個區域／出口／樓梯；選了通路之後用它決定要不要標亮
 const reg = (o, kind, group, levels) => { o.userData.tag = TAG; scene.add(o); objs.push({ o, kind, group, levels }); return o; };
-function label(text, size, color, bg = "rgba(255,255,255,.85)") {
-  const c = document.createElement("canvas"), g = c.getContext("2d"), f = `700 ${size * 2}px "Microsoft JhengHei","Segoe UI"`;
-  g.font = f; c.width = g.measureText(text).width + 28; c.height = size * 2 + 18; g.font = f;
-  g.fillStyle = bg; g.beginPath(); g.roundRect(0, 0, c.width, c.height, 10); g.fill(); g.fillStyle = color; g.textBaseline = "middle"; g.fillText(text, 14, c.height / 2 + 1);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true })); s.scale.set(c.width * .16, c.height * .16, 1); s.renderOrder = 10; return s;
+// 標籤：導覽系統風格的膠囊，高解析度、細邊框、柔和陰影
+function label(text, size, color, bg = "rgba(255,255,255,.94)") {
+  const K = 3, pad = 10 * K, c = document.createElement("canvas"), g = c.getContext("2d"), f = `600 ${size * K}px "Segoe UI","Microsoft JhengHei UI","Microsoft JhengHei"`;
+  g.font = f; const w = Math.ceil(g.measureText(text).width) + pad * 2, h = Math.round(size * K * 1.75); c.width = w + 12; c.height = h + 14; g.font = f;
+  g.shadowColor = "rgba(22,41,44,.22)"; g.shadowBlur = 8; g.shadowOffsetY = 3; g.fillStyle = bg; g.beginPath(); g.roundRect(6, 4, w, h, h / 2); g.fill();
+  g.shadowColor = "transparent"; if (/255,\s*255,\s*255/.test(bg)) { g.strokeStyle = "rgba(22,41,44,.12)"; g.lineWidth = 2; g.stroke(); }
+  g.fillStyle = color; g.textBaseline = "middle"; g.fillText(text, 6 + pad, 4 + h / 2 + K);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true, toneMapped: false })); s.scale.set(c.width * .32 / K, c.height * .32 / K, 1); s.renderOrder = 10; return s;
 }
 function slab(w, d, col, op) { const m = _slab(w, d, col, op); m.userData.op = op; return m; }
-function _slab(w, d, col, op) { return new THREE.Mesh(new THREE.BoxGeometry(w, SLAB, d), new THREE.MeshStandardMaterial({ color: col, roughness: .8, transparent: true, opacity: op })); }
+function _slab(w, d, col, op) { return new THREE.Mesh(new THREE.BoxGeometry(w, SLAB, d), new THREE.MeshStandardMaterial({ color: col, roughness: .55, metalness: .02, transparent: true, opacity: op })); }
 // 區域
 for (const z of ZONES) { TAG = "Z:" + z.id;
   const col = z.color || GCOL[z.group], op = z.parking ? .3 : .9, y = yOf(z.level) + SLAB / 2 + (z.lift || 0) + (z.dz || 0) * VS; let cx, cz;
   if (z.poly) { const sh = new THREE.Shape(z.poly.map(([a, b]) => new THREE.Vector2(X(a), Zc(b)))); const geo = new THREE.ExtrudeGeometry(sh, { depth: SLAB, bevelEnabled: false }); geo.rotateX(Math.PI / 2);
-    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: z.parking ? "#A8B2B8" : col, roughness: .8, transparent: true, opacity: op })); m.userData.op = op; m.position.y = y + SLAB / 2; reg(m, "zone", z.group, [z.level]);
-    const e = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: 0x33434a, transparent: true, opacity: .4 })); e.userData.op = .4; e.position.y = y + SLAB / 2; reg(e, "zone", z.group, [z.level]);
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: z.parking ? "#A8B2B8" : col, roughness: .55, metalness: .02, transparent: true, opacity: op })); m.userData.op = op; m.position.y = y + SLAB / 2; reg(m, "zone", z.group, [z.level]);
+    const e = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: .55 })); e.userData.op = .55; e.position.y = y + SLAB / 2; reg(e, "zone", z.group, [z.level]);
     const L = z.lab || [z.poly.reduce((t, q) => t + q[0], 0) / z.poly.length, z.poly.reduce((t, q) => t + q[1], 0) / z.poly.length]; cx = X(L[0]); cz = Zc(L[1]); }
   else if (z.rect) { const [a, b, c, d] = z.rect; const m = slab((c - a) * SCALE, (d - b) * SCALE, z.parking ? "#A8B2B8" : col, op); cx = X((a + c) / 2); cz = Zc((b + d) / 2); m.position.set(cx, y, cz); reg(m, "zone", z.group, [z.level]);
-    const e = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), new THREE.LineBasicMaterial({ color: 0x33434a, transparent: true, opacity: .4 })); e.userData.op = .4; e.position.copy(m.position); reg(e, "zone", z.group, [z.level]); }
+    const e = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), new THREE.LineBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: .55 })); e.userData.op = .55; e.position.copy(m.position); reg(e, "zone", z.group, [z.level]); }
   else { for (let i = 0; i < z.path.length - 1; i++) { const [a, b] = z.path[i], [c, d] = z.path[i + 1]; const len = Math.hypot(c - a, d - b) * SCALE + z.w * SCALE * .5;
       const m = slab(len, z.w * SCALE, col, op); m.position.set(X((a + c) / 2), y, Zc((b + d) / 2)); m.rotation.y = -Math.atan2(d - b, c - a); reg(m, "zone", z.group, [z.level]); }
     const k = Math.floor(z.path.length / 2) - 1; cx = X(z.path[k][0]); cz = Zc(z.path[k][1]); }
-  if (!z.id.includes("-A1") && !/^Y-T|BM-B1a|T-B1w/.test(z.id)) { const s = label(z.name, 15, "#1F3A3D"); s.userData.pick = "Z:" + z.id; s.position.set(cx, y + 16, cz); reg(s, "zlabel", z.group, [z.level]); }
+  if (!z.id.includes("-A1") && !/^Y-T|BM-B1a|T-B1w/.test(z.id)) { const s = label(z.name, 15, "#16292C"); s.userData.pick = "Z:" + z.id; s.position.set(cx, y + 16, cz); reg(s, "zlabel", z.group, [z.level]); }
 }
 // 軌道：兩條並行的細長方塊，依每個點的深度連起來
 TAG = null;
@@ -102,46 +158,46 @@ function ramp(ax, az, ay, bx, bz, by, col, w, kind, group, levels) {
 const B1TOP = yOf("B1") + SLAB;
 for (const e of EXITS) { TAG = "E:" + e.id;
   let tx = e.x, ty = e.y; const base = yOf(e.level) + SLAB + dzAt(e.level, e.x, e.y) * VS, LV = ["G", e.level];
-  if (e.ramps) { for (const [fx, fy, gx, gy] of e.ramps) ramp(gx, gy, .5, fx, fy, base + .5, 0xF2C200, 4, "exit", e.group, LV); [, , tx, ty] = e.ramps[0]; }
-  else { const h = -base; const p = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, h, 8), new THREE.MeshStandardMaterial({ color: 0xF2C200 })); p.position.set(X(e.x), base + h / 2, Zc(e.y)); reg(p, "exit", e.group, LV); }
-  for (const [gx, gy] of e.ramps ? e.ramps.map(r => [r[2], r[3]]) : [[tx, ty]]) { const g = new THREE.Mesh(new THREE.BoxGeometry(7, 3, 7), new THREE.MeshStandardMaterial({ color: 0xF2C200 })); g.position.set(X(gx), 1.5, Zc(gy)); reg(g, "exit", e.group, LV); }   // 地面的出入口
-  const s = label(e.id, 12, e.approx || e.dirApprox ? "#A0672A" : "#1A1A1A", "rgba(255,220,60,.95)"); s.userData.pick = "E:" + e.id; s.position.set(X(tx), 10, Zc(ty)); reg(s, "exit", e.group, LV);
+  if (e.ramps) { for (const [fx, fy, gx, gy] of e.ramps) ramp(gx, gy, .5, fx, fy, base + .5, 0xF2C94C, 4, "exit", e.group, LV); [, , tx, ty] = e.ramps[0]; }
+  else { const h = -base; const p = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, h, 8), new THREE.MeshStandardMaterial({ color: 0xF2C94C })); p.position.set(X(e.x), base + h / 2, Zc(e.y)); reg(p, "exit", e.group, LV); }
+  for (const [gx, gy] of e.ramps ? e.ramps.map(r => [r[2], r[3]]) : [[tx, ty]]) { const g = new THREE.Mesh(new THREE.BoxGeometry(7, 3, 7), new THREE.MeshStandardMaterial({ color: 0xF2C94C })); g.position.set(X(gx), 1.5, Zc(gy)); reg(g, "exit", e.group, LV); }   // 地面的出入口
+  const s = label(e.id, 12, e.approx || e.dirApprox ? "#7A4A12" : "#16292C", "rgba(242,201,76,.97)"); s.userData.pick = "E:" + e.id; s.position.set(X(tx), 10, Zc(ty)); reg(s, "exit", e.group, LV);
 }
 // 樓梯／電扶梯：青色斜梯，逐層從上層落點斜到下層落點；電梯是直的
 for (const st of STAIRS) { TAG = "S:" + st.id;
   const L = st.levels, top = l => (l === "G" ? 0 : yOf(l) + SLAB + dzAt(l, ...st.pts[l]) * VS) + .5; let lp;
   if (st.elev) { const a = top(L[0]), b = top(L[L.length - 1]), [x, y] = st.pts[L[0]]; const p = new THREE.Mesh(new THREE.BoxGeometry(4, a - b, 4), new THREE.MeshStandardMaterial({ color: 0x7A8C96 })); p.position.set(X(x), (a + b) / 2, Zc(y)); reg(p, "stair", st.group, L); lp = [X(x) + 5, (a + b) / 2, Zc(y)]; }
-  else { for (let i = 0; i < L.length - 1; i++) { const [ax, ay] = st.pts[L[i]], [bx, by] = st.pts[L[i + 1]]; ramp(ax, ay, top(L[i]), bx, by, top(L[i + 1]), 0x3BB4DA, 4.5, "stair", st.group, L); }
+  else { for (let i = 0; i < L.length - 1; i++) { const [ax, ay] = st.pts[L[i]], [bx, by] = st.pts[L[i + 1]]; ramp(ax, ay, top(L[i]), bx, by, top(L[i + 1]), 0x2C8C9E, 4.5, "stair", st.group, L); }
     const [ax, ay] = st.pts[L[0]], [bx, by] = st.pts[L[1]]; lp = [X((ax + bx) / 2) + 5, (top(L[0]) + top(L[1])) / 2 + 4, Zc((ay + by) / 2)]; }
-  const s = label(st.id, 12, "#fff", st.elev ? "rgba(90,105,115,.95)" : st.approx ? "rgba(160,103,42,.95)" : "rgba(26,120,150,.95)"); s.position.set(...lp); reg(s, "stair", st.group, L);
+  const s = label(st.id, 12, "#fff", st.elev ? "rgba(122,138,146,.96)" : st.approx ? "rgba(150,104,52,.96)" : "rgba(44,140,158,.96)"); s.position.set(...lp); reg(s, "stair", st.group, L);
 }
 // 同層高差：同在 B1、樓板不一樣高的兩區之間的短梯（紫色）
 for (const h of STEPS) { TAG = "S:" + h.id; const ya = B1TOP + dzAt("B1", h.x, h.y) * VS + .5, yb = B1TOP + dzAt("B1", h.x2, h.y2) * VS + .5;
-  ramp(h.x, h.y, ya, h.x2, h.y2, yb, 0x8E5BD0, 5, "stair", h.group, ["B1"]);
-  const s = label(h.id, 12, "#fff", h.approx ? "rgba(160,103,42,.95)" : "rgba(120,70,190,.95)"); s.position.set(X(h.x) + 5, ya + 6, Zc(h.y)); reg(s, "stair", h.group, ["B1"]); }
+  ramp(h.x, h.y, ya, h.x2, h.y2, yb, 0x8E6CC9, 5, "stair", h.group, ["B1"]);
+  const s = label(h.id, 12, "#fff", h.approx ? "rgba(150,104,52,.96)" : "rgba(142,108,201,.96)"); s.position.set(X(h.x) + 5, ya + 6, Zc(h.y)); reg(s, "stair", h.group, ["B1"]); }
 TAG = null;
 // 地面
 const ground = [];
 for (const [nm, pts] of ROADS) { for (let i = 0; i < pts.length - 1; i++) { const a = new THREE.Vector3(X(pts[i][0]), .3, Zc(pts[i][1])), b = new THREE.Vector3(X(pts[i + 1][0]), .3, Zc(pts[i + 1][1])), d = b.clone().sub(a);
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(d.length(), 16), new THREE.MeshBasicMaterial({ color: 0xC4CACC, transparent: true, opacity: .55, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.rotation.z = -Math.atan2(d.z, d.x); m.position.copy(a.add(d.multiplyScalar(.5))); scene.add(m); ground.push(m); }
-  const s = label(nm, 12, "#55656A", "rgba(255,255,255,.6)"), e = pts[0]; s.position.set(X(e[0]), 6, Zc(e[1])); scene.add(s); ground.push(s); }
-{ const [a, b, c, d] = STATION; const m = new THREE.Mesh(new THREE.BoxGeometry((c - a) * SCALE, 30, (d - b) * SCALE), new THREE.MeshStandardMaterial({ color: 0xE9E2D2, transparent: true, opacity: .3, depthWrite: false })); m.position.set(X((a + c) / 2), 15, Zc((b + d) / 2)); scene.add(m); ground.push(m);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(d.length(), 16), new THREE.MeshBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: .7, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.rotation.z = -Math.atan2(d.z, d.x); m.position.copy(a.add(d.multiplyScalar(.5))); scene.add(m); ground.push(m); }
+  const s = label(nm, 11, "#6B7A7D", "rgba(255,255,255,.75)"), e = pts[0]; s.position.set(X(e[0]), 6, Zc(e[1])); scene.add(s); ground.push(s); }
+{ const [a, b, c, d] = STATION; const m = new THREE.Mesh(new THREE.BoxGeometry((c - a) * SCALE, 30, (d - b) * SCALE), new THREE.MeshStandardMaterial({ color: 0xEDE6D8, transparent: true, opacity: .28, depthWrite: false })); m.position.set(X((a + c) / 2), 15, Zc((b + d) / 2)); scene.add(m); ground.push(m);
   const s = label("臺北車站（地面）", 14, "#55656A"); s.position.set(X((a + c) / 2), 40, Zc((b + d) / 2)); scene.add(s); ground.push(s); }
 
 // ── 狀態與介面
 const state = { floors: new Set(LEVELS), groups: new Set(GROUPS.map(g => g[0])) };
 const CHK = check(); window.CHECK = { issues: CHK.issues, perLevel: CHK.perLevel };
 const $ = id => document.getElementById(id);
-for (const f of ["ALL", ...LEVELS]) { const b = document.createElement("button"); b.textContent = f === "ALL" ? "全部" : LEVEL_NAME[f]; b.dataset.f = f; b.onclick = () => { if (f === "ALL") state.floors = new Set(state.floors.size === LEVELS.length ? [] : LEVELS); else state.floors.has(f) ? state.floors.delete(f) : state.floors.add(f); apply(); }; $("floors").appendChild(b); }
+for (const f of ["ALL", ...LEVELS]) { const b = document.createElement("button"); b.textContent = f === "ALL" ? "ALL" : f === "G" ? "1F" : LEVEL_NAME[f]; b.dataset.f = f; b.onclick = () => { if (f === "ALL") state.floors = new Set(state.floors.size === LEVELS.length ? [] : LEVELS); else state.floors.has(f) ? state.floors.delete(f) : state.floors.add(f); apply(); }; $("floors").appendChild(b); }
 for (const [id, nm, col] of GROUPS) { const l = document.createElement("label"); l.innerHTML = `<input type="checkbox" checked data-g="${id}"><i style="background:${col}"></i>${nm}`; l.firstChild.onchange = e => { e.target.checked ? state.groups.add(id) : state.groups.delete(id); apply(); }; $("groups").appendChild(l); }
 $("gall").onclick = () => { GROUPS.forEach(g => state.groups.add(g[0])); sync(); }; $("gnone").onclick = () => { state.groups.clear(); sync(); };
 function sync() { document.querySelectorAll("[data-g]").forEach(c => c.checked = state.groups.has(c.dataset.g)); apply(); }
 for (const id of ["showE", "showS", "showZ", "showG"]) $(id).onchange = apply;
-$("tgl").onclick = () => { const r = $("right"), on = r.style.display === "none"; r.style.display = on ? "" : "none"; r.style.top = "50px"; $("tgl").textContent = on ? "關閉清單" : "顯示清單"; };   // 右側清單預設關閉（使用者 2026-11-28）
+$("tgl").onclick = () => { const r = $("right"), on = r.style.display === "none"; r.style.display = on ? "" : "none"; $("tgl").textContent = on ? "關閉清單" : "比對清單"; };   // 右側清單預設關閉（使用者 2026-11-28）
 const zname = (lv, x, y) => (zonesAt(lv, x, y, 16)[0] || {}).name || "—";
 function apply() {
   const F = state.floors, all = F.size === LEVELS.length, ghost = F.has("G") && !F.has("B1");   // 樓層可複選；選了地面沒選 B1 時，B1 淡淡墊在下面當參照
-  document.querySelectorAll("#floors button").forEach(b => b.classList.toggle("on", b.dataset.f === "ALL" ? all : F.has(b.dataset.f)));
+  document.querySelectorAll("#floors button").forEach(b => b.classList.toggle("on", b.dataset.f === "ALL" ? all : !all && F.has(b.dataset.f)));
   for (const { o, kind, group, levels } of objs) {
     let v = state.groups.has(group) && levels.some(l => F.has(l));
     if (kind === "exit") v = v && $("showE").checked; if (kind === "stair") v = v && $("showS").checked; if (kind === "zlabel") v = v && $("showZ").checked;
@@ -167,14 +223,14 @@ function apply() {
   if (ex.length) h += `<h2>出口（通往地面）</h2><table><tr><th>編號</th><th>梯腳所在區域</th><th>通往</th></tr>` + ex.map(e => `<tr><td class="id ${e.approx ? "ap" : ""}">${e.id}</td><td>${zname(e.level, e.x, e.y)}</td><td>${e.to}</td></tr>`).join("") + `</table>`;
   $("list").innerHTML = h;
 }
-const VIEWS = { "樓梯近看": [[300, 230, 620], [300, -60, 110]], "K／Z 高差": [[150, 150, 520], [160, -40, 100]], "總覽": [[60, 1900, 1750], [60, -40, -380]], "車站核心": [[250, 520, 650], [250, -60, 60]], "北門—A1": [[-380, 420, 520], [-330, -50, -40]],
+const VIEWS = { "樓梯近看": [[300, 230, 620], [300, -60, 110]], "K／Z 高差": [[150, 150, 520], [160, -40, 100]], "總覽": [[-170, 1150, 980], [-170, -40, -60]], "車站核心": [[250, 520, 650], [250, -60, 60]], "北門—A1": [[-380, 420, 520], [-330, -50, -40]],
   "中山地下街": [[1150, 700, -150], [520, -30, -500]], "剖面（從南看）": [[150, -40, 1500], [150, -60, 0]], "正上方": [[250, 2300, -249], [250, 0, -250]] };
 window.setView = n => { const [p, t] = VIEWS[n]; cam.position.set(...p); ctl.target.set(...t); ctl.update(); };
 window.setFloor = f => { state.floors = new Set(f === "ALL" ? LEVELS : [].concat(f)); apply(); }; window.setGroups = a => { state.groups = new Set(a); sync(); };
 for (const k in VIEWS) { const b = document.createElement("button"); b.textContent = k; b.onclick = () => setView(k); $("views").appendChild(b); }
 // ── 最短通路
 const routeG = new THREE.Group(); scene.add(routeG); const RT = { a: "", b: "" };
-const RMAT = new THREE.MeshBasicMaterial({ color: 0xF08CC0, depthTest: false, transparent: true }), RMAT2 = RMAT, AMAT = new THREE.MeshBasicMaterial({ color: 0xB0106A, depthTest: false, transparent: true });
+const RMAT = new THREE.MeshBasicMaterial({ color: 0xF8C08C, depthTest: false, transparent: true, toneMapped: false }), RMAT2 = RMAT, AMAT = new THREE.MeshBasicMaterial({ color: 0xE0670A, depthTest: false, transparent: true, toneMapped: false });
 let RA = null;   // 通路上滾動的箭頭
 for (const [id, ph] of [["rtA", "— 起點 —"], ["rtB", "— 終點 —"]]) { let h = `<option value="">${ph}</option>`;
   for (const [t, nm] of [["platform", "月台"], ["zone", "區域中心"], ["exit", "出口"]]) h += `<optgroup label="${nm}">` + POINTS.filter(p => p.type === t).map(p => `<option value="${p.key}">${p.type === "exit" ? p.name : `${p.level}　${p.name}`}</option>`).join("") + `</optgroup>`;
@@ -190,7 +246,7 @@ function runRoute() {
   for (const l of r.legs) { const P = l.pts.map(wpos), mat = l.kind === "walk" || l.kind === "ground" ? RMAT : RMAT2;
     for (let i = 0; i < P.length - 1; i++) { const len = P[i].distanceTo(P[i + 1]); if (len < .01) continue; const m = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.2, len), mat); m.position.copy(P[i].clone().add(P[i + 1]).multiplyScalar(.5)); m.lookAt(P[i + 1]); m.renderOrder = 30; routeG.add(m); }
     for (const q of P) { const d = new THREE.Mesh(new THREE.SphereGeometry(1.5, 10, 8), mat); d.position.copy(q); d.renderOrder = 30; routeG.add(d); } }
-  for (const [q, t] of [[all[0], "起"], [all[all.length - 1], "終"]]) { const sp = label(t, 16, "#fff", "rgba(176,22,107,.97)"); sp.position.copy(q); sp.position.y += 14; sp.renderOrder = 31; routeG.add(sp); }
+  for (const [q, t] of [[all[0], "起"], [all[all.length - 1], "終"]]) { const sp = label(t, 16, "#fff", "rgba(224,103,10,.98)"); sp.position.copy(q); sp.position.y += 14; sp.renderOrder = 31; routeG.add(sp); }
   const LN = l => LEVEL_NAME[l], f = m => m < 10 ? m.toFixed(0) : Math.round(m / 5) * 5;
   const txt = l => { const a = l.pts[0], b = l.pts[l.pts.length - 1];
     if (l.kind === "walk") return `步行約 ${f(l.m)} m（${LN(l.level)}）：${l.zones.map(z => z.name).join(" → ")}`;
@@ -198,13 +254,17 @@ function runRoute() {
     if (l.kind === "ground") return `走地面約 ${f(l.m)} m，到出口 ${b.exit.id}（直線估算）`;
     if (l.kind === "step") return `<span class="tag">${l.via}</span>同層高差梯，${b.dz < a.dz ? "往下" : "往上"} ${Math.abs(b.dz - a.dz)} m`;
     return `<span class="tag">${l.via}</span>${l.kind === "elev" ? "電梯" : "樓梯／電扶梯"}，${LN(a.level)} ${LEVELS.indexOf(b.level) > LEVELS.indexOf(a.level) ? "下到" : "上到"} ${LN(b.level)}`; };
-  $("rtOut").innerHTML = `<b class="big">約 ${f(r.m)} m、${Math.max(1, Math.round(r.minutes))} 分鐘</b><br><span class="hint">平面 ${f(r.walkM)} m、樓梯 ${f(r.stairM)} m；經過 ${r.levels.map(LN).join("、")}</span><ol>` + r.legs.filter(l => l.kind !== "walk" || l.m >= 3).map(l => `<li>${txt(l)}</li>`).join("") + `</ol>`;
+  $("rtOut").innerHTML = `<div class="kpi"><div><b>${Math.max(1, Math.round(r.minutes))}</b><span>分鐘</span></div><div><b style="color:var(--ink);font-size:20px">${f(r.m)}</b><span>公尺</span></div><div class="hint" style="margin-left:auto;text-align:right;white-space:normal">經過<br>${r.levels.map(LN).join("・")}</div></div><ol>` + r.legs.filter(l => l.kind !== "walk" || l.m >= 3).map(l => `<li class="${l.kind === "walk" ? "" : "v"}">${txt(l)}</li>`).join("") + `</ol>`;
   // 箭頭：沿通路每隔一小段一個，持續往終點方向滾動
   { const P = all.filter((q, i) => !i || q.distanceTo(all[i - 1]) > .01), cum = [0]; for (let i = 1; i < P.length; i++) cum.push(cum[i - 1] + P[i].distanceTo(P[i - 1]));
     const total = cum[cum.length - 1], gap = 20, geo = new THREE.ConeGeometry(3.6, 9, 12); geo.rotateX(Math.PI / 2); const cones = [];
     for (let i = 0; i < Math.max(1, Math.floor(total / gap)); i++) { const c = new THREE.Mesh(geo, AMAT); c.renderOrder = 32; routeG.add(c); cones.push(c); }
     RA = { P, cum, total, gap, cones }; }
   state.hl = new Set(r.legs.flatMap(l => l.kind === "walk" ? l.zones.map(z => "Z:" + z.id) : l.kind === "exit" ? ["E:" + l.via] : l.kind === "ground" ? ["E:" + l.pts[0].exit.id, "E:" + l.pts[1].exit.id] : ["S:" + l.via]));
+  { const bb = new THREE.Box3().setFromPoints(all), c = bb.getCenter(new THREE.Vector3()), r = Math.max(120, bb.getSize(new THREE.Vector3()).length() * .75), dir = cam.position.clone().sub(ctl.target).normalize();   // 鏡頭對準整條路線
+    if (dir.y < .45) dir.set(0, .75, .66).normalize(); const narrow = innerWidth < 760, k = 2.25 * Math.max(1, 1.25 / cam.aspect); if (!narrow) c.x -= r * .07; else c.z += r * .45;
+    ctl.target.copy(c); cam.position.copy(c.clone().add(dir.multiplyScalar(r * k + 60))); ctl.update(); }
+  document.querySelectorAll("details.sub").forEach(d => d.open = false);   // 有路線時收起次要設定，讓步驟留在首屏
   state.floors = new Set(r.levels); apply();   // 只顯示通路經過的樓層、只標亮經過的區域
 }
 window.setRoute = (a, b, g = false) => { RT.a = a; RT.b = b; $("rtG").checked = g; runRoute(); return window.ROUTE; }; window.UNLINKED = unlinked;
@@ -215,12 +275,16 @@ window.setRoute = (a, b, g = false) => { RT.a = a; RT.b = b; $("rtG").checked = 
     ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1), cam);
     const hit = ray.intersectObjects(objs.filter(o => o.o.visible && o.o.userData.pick && pointByKey[o.o.userData.pick]).map(o => o.o))[0]; if (!hit) return;
     const k = hit.object.userData.pick; if (!RT.a || RT.b) { RT.a = k; RT.b = ""; } else if (k !== RT.a) RT.b = k; runRoute(); }); }
+if (/debug/.test(location.search)) $("tgl").style.display = "block";
 setView("總覽"); apply();
 addEventListener("resize", () => { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 function tickRoute(t) { if (!RA) return; const { P, cum, total, gap, cones } = RA, off = (t / 1000 * 16) % gap; let k = 0;
   for (let i = 0; i < cones.length; i++) { const s = off + i * gap, c = cones[i]; if (s > total) { c.visible = false; continue; } while (k < cum.length - 2 && cum[k + 1] < s) k++;
     const a = P[k], b = P[k + 1], u = (s - cum[k]) / (cum[k + 1] - cum[k] || 1); c.visible = true; c.position.lerpVectors(a, b, u); c.lookAt(b.x + (b.x - a.x), b.y + (b.y - a.y), b.z + (b.z - a.z)); } }
-(function loop(t) { ctl.update(); tickRoute(t || 0); renderer.render(scene, cam); requestAnimationFrame(loop); })();
+let lodFar = null;
+function lod() { const far = cam.position.distanceTo(ctl.target) > 1100; if (far === lodFar) return; lodFar = far;
+  for (const { o, kind } of objs) if (o.isSprite && (kind === "exit" || kind === "stair")) o.material.visible = !far; }
+(function loop(t) { ctl.update(); lod(); tickRoute(t || 0); renderer.render(scene, cam); requestAnimationFrame(loop); })();
 window.READY = true;
 </script>
 </body>
